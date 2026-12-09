@@ -1,0 +1,28 @@
+# Firmware upgrades and upstream updates
+
+Use the issue as the deployment plan and record the result for each step. See the [installer update guide](../INSTALL.md#updating), [OTA recovery guide](../INSTALL.md#recover-after-a-firmware-ota), and [testing guide](../TESTING.md) for procedures and offline checks.
+
+## Prepare either update
+
+1. Record the printer model, probe, brand and version of firmware, installed mod revision, enabled components, and relevant local deviations. Confirm the fork owner, its upstream parent, the latest relevant upstream tags and branch, and the exact proposed commit. Read release notes and inspect the change from the installed revision.
+2. Bring upstream work into an isolated review branch. Preserve upstream ancestry and fork commits. Preview the merge and examine conflicts and overlapping changes. Where upstream fixes the same problem, use its implementation when the evidence supports replacing the local patch. Keep a separate record of any local patch still needed and leave alpha features opt-in.
+3. Check upstream support for the exact model, probe, and firmware that will run the code. Read documented ranges and installer compatibility gates. Compare the affected stock files against the correct firmware image where available. Exercise firmware-sensitive patches on extracted copies. Record source checks, offline results, and supervised hardware evidence separately.
+4. Record the rollback revision, configuration and data backups, and a stop condition before scheduling a deployment. If support, backup, or recovery is uncertain, keep the result at the review stage and document the missing evidence. The Git integration can finish independently of printer deployment.
+
+## Firmware upgrade
+
+1. Check the vendor's official download page, release notes, model identifiers and upgrade instructions. Reconfirm the target and recovery image before flashing. Verify whether the vendor supports a no-wipe update, whether attached CFS firmware may change, and whether the prior combination can be recovered. Record image checksums where available.
+2. While idle, save the installer OTA settings snapshot using the [OTA recovery guide](../INSTALL.md#recover-after-a-firmware-ota). Also make a verified private off-printer backup of the live configuration and calibration, custom macros and patches, relevant G-code and logs, the installer checkout and inventory, and a consistent Moonraker database backup or export. Check both Moonraker and touchscreen history separately. Confirm their storage or export paths where possible and record any restore limits. Keep both archives and live device details outside the public repository.
+3. Prefer an in-place firmware update that retains data. Check boot, firmware version, root access, retained data, and the vendor's applicable post-update calibration before restoring mods. Use the reviewed revision, the existing probe path, and the installer's OTA review to selectively restore compatible settings and repair installed components. Reapply code patches to the new stock files. Use the documented protected restart and check K2 initialization before homing.
+4. Preserve calibration that still matches the hardware and passes checks. Back up saved meshes and record their plate, probe setup, and temperature where known. If the plate or probing geometry changed, a mesh has uncertain provenance, or first-layer results justify it, retire stale profiles after backup and build a fresh default plus the temperature or plate profiles the active workflow needs. Run input shaping or other calibration when the vendor workflow, the hardware change, or the observed behavior calls for it.
+5. Run a short supervised check using the real slicer preset and plate. Verify ready state, motion and heat, probing and mesh selection, first-layer quality, any affected CFS or camera paths, and retained configuration and history. Record exact versions and leave pending hardware criteria open.
+
+### Firmware rollback
+
+If the new firmware is usable and a mod fails, preserve the logs and new state, then restore the matching component and compatible settings for that firmware. Verify readiness through the protected restart before homing. If the firmware itself is unusable, follow the vendor-supported downgrade or recovery procedure only after checking the model and attached controller compatibility. Restore the matching prior mods and compatible backup, then verify state and calibration. Document any limits to recovering history, database state, or attached firmware. Treat a full reset or data-erasing recovery as a separate decision.
+
+## Upstream changes with firmware held fixed
+
+1. Use the same review and merge procedure, with the currently installed firmware as the compatibility target. Review migration requirements, settings formats, resolved conflicts, and affected managed versus user-owned files. A sync can end with a tested Git branch.
+2. If deploying, record the exact previous commit, capture affected configuration and data, then use the installer update review to apply only the required migrations or repairs. Confirm the existing hardware path and use the protected reload or restart appropriate to the change. Keep firmware and valid meshes in place unless a separately identified reason requires changing them.
+3. Use offline tests and add supervised checks only for acceptance criteria that require physical hardware. Roll back by restoring the previous checkout and matching managed files and compatible settings. If a migration changed data, use its documented reverse procedure or the verified backup. A Git rollback alone leaves already-deployed component files in place.
