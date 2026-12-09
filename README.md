@@ -218,6 +218,13 @@ replacement hardware is fitted. Run any required calibration after activation.
 - [FAQ and troubleshooting](./FAQ.md)
 - [Bed measurement and shimming](./bed_leveling)
 
+## Development
+
+- [Contributing and development workflow](CONTRIBUTING.md)
+- [AI agent instructions](AGENTS.md)
+- [Installer and printer architecture](ARCHITECTURE.md)
+- [Offline tests and hardware verification](TESTING.md)
+
 ## Project lineage and credits
 
 - [Jamin Collins (`jamincollins`)](https://github.com/jamincollins/k2-improvements)
