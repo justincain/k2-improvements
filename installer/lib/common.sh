@@ -72,10 +72,11 @@ run_logged_install() (
     fi
     printf 'Installer log: %s\n' "$log"
     (
-        trap 'printf "%s\n" "$?" > "$status"' EXIT
         printf '\n--- %s | %s | firmware %s | revision %s ---\n' \
             "$(date)" "$label" "$(detect_printer_fw)" "$(detect_installer_commit)"
-        "$@"
+        command_status=0
+        ( "$@" ) || command_status=$?
+        printf '%s\n' "$command_status" > "$status"
     ) 2>&1 | tee -a "$log" || warn "Installer output could not be fully saved to $log"
     result=$(cat "$status")
     [ -n "$result" ] || result=1
