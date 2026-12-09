@@ -10,6 +10,14 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow, [ARCHITECT
 4. Run relevant offline checks and report the command and result. Identify assumptions about stock firmware and mark untested hardware criteria as pending. Check off each issue criterion using its own evidence.
 5. Reference the issue in commits, use the PR template, and verify CI and issue status after merge. Update the issue if the diagnosis, scope, or acceptance criteria change.
 
+## Firmware and upstream change rules
+
+Follow the [upgrade playbook](docs/UPGRADES.md) for both firmware upgrades and upstream-only changes.
+
+- Before proposing a firmware change, confirm the latest applicable model image against the vendor's official source. Check the exact target firmware against upstream's documented compatibility, installer gates, and relevant stock files. Record the verified source and keep hardware acceptance separate from offline results.
+- Before integrating upstream, check the fork parent, current branch and release tags. Preview the merge on a review branch, document conflicts and the disposition of local patches, and run offline checks. For an upstream-only update, verify compatibility against the currently installed firmware. A repository merge is a separate step from deploying to the printer.
+- Put the backup, history and configuration preservation, calibration decisions, verification, and rollback plan in the issue before live work. Preserve validated calibration and retire stale meshes only after backup. Verify the previous revision and available recovery method before proceeding.
+
 ## Printer and public repository boundaries
 
 - Use offline tests by default. A repo change or green CI run does not authorize deployment, restarts, calibration, firmware flashing, or printer motion. Coordinate live changes with the owner while the printer is idle.
