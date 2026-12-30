@@ -11,6 +11,7 @@ UPDATE_MENU = HERE.parent / "menus" / "update.sh"
 MAIN_MENU = HERE.parent / "menus" / "main.sh"
 
 KNOWN_COMPONENTS = {
+    "3do-camera",
     "moonraker-source",
     "fluidd",
     "cartographer",
@@ -36,6 +37,7 @@ KNOWN_COMPONENTS = {
 }
 
 EXPECTED_DETECTORS = {
+    "3do-camera": "is_3do_camera_controls",
     "moonraker-source": "is_managed_moonraker",
     "fluidd": "is_fluidd",
     "cartographer": "is_cartographer",
@@ -81,6 +83,15 @@ def recommended(installed, completed=frozenset()):
 
 
 class MigrationCatalogTests(unittest.TestCase):
+    def test_dashboard_subscription_upgrade_after_completed_fork_migration(self):
+        migration = "moonraker-dashboard-subscriptions-v1"
+        ids = {entry[0] for entry in entries()}
+        previous = ids - {migration}
+        self.assertIn("moonraker-maintained-fork-v1", previous)
+        self.assertEqual(recommended({"moonraker-source"}, previous), {"moonraker-source"})
+        self.assertEqual(recommended({"moonraker-source"}, ids), set())
+        self.assertEqual(recommended({"fluidd", "cartographer", "macros"}, previous), set())
+
     def test_moonraker_fork_migration_is_once_and_moonraker_restart_only(self):
         migration = "moonraker-maintained-fork-v1"
         ids = {entry[0] for entry in entries()}
