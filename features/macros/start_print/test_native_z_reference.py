@@ -197,6 +197,46 @@ class NativeZReferenceTests(unittest.TestCase):
         return expand_mesh(render(macro_body(HERE / "start_print.cfg", "START_PRINT"),
                                   ctx), ctx)
 
+    def test_tilt_guard_reads_the_result_after_each_adjustment(self):
+        guard = macro_body(HERE / "start_print.cfg", "_K2_REQUIRE_TILT_SUCCESS")
+        for cartographer in (False, True):
+            for existing_mesh in (False, True):
+                with self.subTest(cartographer=cartographer, existing_mesh=existing_mesh):
+                    ctx = context(cartographer=cartographer, existing_mesh=existing_mesh)
+                    ctx["printer"]["z_tilt"] = {"applied": True}
+                    ctx["action_emergency_stop"] = Mock(return_value="")
+                    start = macro_body(HERE / "start_print.cfg", "START_PRINT")
+                    commands = expand_mesh(render(start, ctx), ctx)
+                    # Cartographer startup probes directly instead of calling _CREATE_MESH.
+                    expected = 1 if cartographer or existing_mesh else 2
+                    self.assertEqual(commands.count("Z_TILT_ADJUST"), expected)
+                    self.assertEqual(commands.count("_K2_REQUIRE_TILT_SUCCESS"), expected)
+                    for index, command in enumerate(commands):
+                        if command != "Z_TILT_ADJUST":
+                            continue
+                        self.assertEqual(commands[index + 1], "_K2_REQUIRE_TILT_SUCCESS")
+                        # A previous success must not mask a new key349 warning.
+                        ctx["printer"]["z_tilt"]["applied"] = False
+                        with self.assertRaisesRegex(AssertionError, "Bed tilt did not succeed"):
+                            render(guard, ctx)
+                        ctx["action_emergency_stop"].assert_called_once()
+                        ctx["action_emergency_stop"].reset_mock()
+                        ctx["printer"]["z_tilt"]["applied"] = True
+                        self.assertEqual(render(guard, ctx), [])
+                        ctx["action_emergency_stop"].assert_not_called()
+
+    def test_tilt_guard_stops_on_missing_or_invalid_status(self):
+        guard = macro_body(HERE / "start_print.cfg", "_K2_REQUIRE_TILT_SUCCESS")
+        for status in (None, {}, {"applied": None}, {"applied": "false"}):
+            with self.subTest(status=status):
+                ctx = context()
+                if status is not None:
+                    ctx["printer"]["z_tilt"] = status
+                ctx["action_emergency_stop"] = Mock(return_value="")
+                with self.assertRaisesRegex(AssertionError, "Bed tilt did not succeed"):
+                    render(guard, ctx)
+                ctx["action_emergency_stop"].assert_called_once()
+
     def test_saved_and_new_native_meshes_both_finish_with_clean_home(self):
         for plate_aware in (False, True):
             for existing_mesh in (False, True):
@@ -237,11 +277,11 @@ class NativeZReferenceTests(unittest.TestCase):
         commands = render(macro_body(HERE.parent / "bed_mesh" / "bed_mesh.cfg",
                                      "_CREATE_MESH"), context())
         tilt = commands.index("Z_TILT_ADJUST")
-        self.assertEqual(commands[tilt-1:tilt+5], [
-            "BED_MESH_CLEAR", "Z_TILT_ADJUST", "BOX_NOZZLE_CLEAN",
+        self.assertEqual(commands[tilt-1:tilt+6], [
+            "BED_MESH_CLEAR", "Z_TILT_ADJUST", "_K2_REQUIRE_TILT_SUCCESS", "BOX_NOZZLE_CLEAN",
             "M109 S140", "G28 Z", "BED_MESH_CLEAR",
         ])
-        self.assertLess(tilt + 5, next(i for i, cmd in enumerate(commands)
+        self.assertLess(tilt + 6, next(i for i, cmd in enumerate(commands)
                                      if cmd.startswith("BED_MESH_CALIBRATE")))
 
     def test_cartographer_startup_keeps_its_existing_homing_sequence(self):
@@ -267,8 +307,8 @@ class NativeZReferenceTests(unittest.TestCase):
         commands = render(macro_body(HERE.parent / "bed_mesh" / "bed_mesh.cfg",
                                      "_CREATE_MESH"), context(cartographer=True))
         tilt = commands.index("Z_TILT_ADJUST")
-        self.assertEqual(commands[tilt:tilt+3], [
-            "Z_TILT_ADJUST", "G28 Z", "BOX_NOZZLE_CLEAN",
+        self.assertEqual(commands[tilt:tilt+4], [
+            "Z_TILT_ADJUST", "_K2_REQUIRE_TILT_SUCCESS", "G28 Z", "BOX_NOZZLE_CLEAN",
         ])
         self.assertNotIn("BED_MESH_CLEAR", commands)
 
@@ -339,6 +379,7 @@ class ProStockProfileTests(unittest.TestCase):
                     self.assertEqual(commands[-1],
                                      'STATUS_MSG PREFIX="[START_PRINT]:" MSG="Start_Print macro has finished"')
                     self.assertNotIn("Z_TILT_ADJUST", commands)
+                    self.assertNotIn("_K2_REQUIRE_TILT_SUCCESS", commands)
                     self.assertFalse(any(re.match(r"G[01]\s+.*[XY]", cmd) for cmd in commands))
                     park = commands.index("BOX_GO_TO_EXTRUDE_POS")
                     self.assertLess(park, commands.index("M109 S240.0"))
@@ -362,6 +403,7 @@ class ProStockProfileTests(unittest.TestCase):
                 commands = render(macro_body(HERE / "start_print.cfg", "START_PRINT"), ctx)
                 self.assertIn("PRINT_PREPARE_CLEAR", commands)
                 self.assertNotIn("Z_TILT_ADJUST", commands)
+                self.assertNotIn("_K2_REQUIRE_TILT_SUCCESS", commands)
                 self.assertNotIn("_K2_PRO_FINAL_Z_HOME", commands)
                 self.assertEqual("M191 S41.0" in commands, chamber == 41)
                 mesh = next(i for i, cmd in enumerate(commands) if cmd.startswith("BED_MESH_CALIBRATE"))
@@ -371,6 +413,7 @@ class ProStockProfileTests(unittest.TestCase):
                 self.assertEqual(commands[commands.index("M109 S240.0")+1], "G0 Y300")
                 standalone = render(macro_body(HERE.parent / "bed_mesh" / "bed_mesh.cfg", "_CREATE_MESH"), ctx)
                 self.assertNotIn("Z_TILT_ADJUST", standalone)
+                self.assertNotIn("_K2_REQUIRE_TILT_SUCCESS", standalone)
                 self.assertIn("G28 Z", standalone)
 
     def test_m191_respects_each_models_chamber_and_z_limits(self):
