@@ -6,15 +6,17 @@ enable its USB-power mode only if Cartographer is wired to the switched
 factory nozzle-camera USB connector. A mount selection alone does not imply
 that wiring choice.
 
-Switches among the Jamin/default, JimmyV legacy, and JimmyV final Cartographer
+Switches among the Stranula/default, JimmyV legacy, and JimmyV final Cartographer
 mounts by editing only `custom/overrides.cfg`. It never modifies
 `custom/cartographer.cfg` or `printer.cfg`.
 
 ## Profiles
 
-### Jamin/default
+### Stranula/default
 
-On the K2 Pro (RC3), the Jamin mount fit with the spacers installed and
+Download the [mount, shroud and spacers](https://www.printables.com/model/1198696-k2-plus-cartographer-mount-shroud-and-spacers) from Stranula on Printables.
+
+On the K2 Pro (RC3), the Stranula mount fit with the spacers installed and
 just cleared the closed door. This fit check covered physical clearance only.
 
 The installer removes only these mount-related keys from `overrides.cfg`:
@@ -33,7 +35,7 @@ With those overrides absent, the values in `cartographer.cfg` are effective:
 | `stepper_y position_endstop` | K2 Plus `-0.4`, K2 Pro `-0.7` |
 | `stepper_y position_min` | K2 Plus `-0.4`, K2 Pro `-0.7` |
 
-The Jamin homing coordinate is the stock Y endstop plus the nominal
+The Stranula homing coordinate is the stock Y endstop plus the nominal
 5.8 mm spacer thickness. RC3's stock endstop is `-6.5` mm.
 Physical homing validation on RC3 is pending.
 
@@ -49,7 +51,7 @@ users who already have that mount:
 | `bed_mesh mesh_min` | `5, 36` |
 | `bed_mesh mesh_max` | K2 Plus `345, 340`, K2 Pro `295, 290` |
 
-JimmyV also says to comment out the Jamin `[stepper_y]` values in
+JimmyV also says to comment out the Stranula `[stepper_y]` values in
 `cartographer.cfg`. Because this repository keeps `cartographer.cfg` unchanged,
 the installer reads the stock `position_endstop` and `position_min` from
 `printer.cfg` and writes them to `[stepper_y]` in `overrides.cfg`. The later
@@ -57,8 +59,7 @@ override has the same effective result.
 
 ### JimmyV final back-mount without 3DO camera
 
-This profile has not been tested on printer hardware in this fork. Its values
-come from JimmyV's final published model page:
+This profile uses the offsets from JimmyV's final published model page.
 
 | Setting | Value |
 | --- | --- |
@@ -71,8 +72,7 @@ The installer restores the stock `printer.cfg` stepper-Y values through
 
 ### JimmyV final back-mount with 3DO camera
 
-This profile has not been tested on printer hardware in this fork. It is for
-JimmyV's final mount with the 3DO v2 nozzle camera:
+Use this profile for JimmyV's final mount with the 3DO v2 nozzle camera.
 
 | Setting | Value |
 | --- | --- |
@@ -95,7 +95,7 @@ The custom picker accepts:
 
 Custom values are written to `overrides.cfg`; `cartographer.cfg` remains
 unchanged. Choosing the Cartographer stepper baseline leaves the `[stepper_y]`
-keys absent from the overrides so the model's Jamin baseline remains effective.
+keys absent from the overrides so the model's Stranula baseline remains effective.
 
 Before showing the profile menu, the installer displays the current
 `cartographer.cfg` X/Y offsets, mesh limits, and stepper Y values. These provide
@@ -106,9 +106,9 @@ the same key is not already present in `overrides.cfg`.
 
 ### Optional mesh-only front travel (hardware validation pending)
 
-Each JimmyV preset now offers a separate clearance confirmation. It defaults
-to **off**. Enable it only after removing the Y-homing spacers and verifying
-that the installed toolhead/mount has physical clearance to nozzle **Y=-6 mm**.
+JimmyV mounts use no Y-homing spacers. Each JimmyV preset offers a separate
+mesh extension that defaults to **off**. Before enabling it, verify that the
+installed toolhead and mount have clearance to nozzle **Y=-6 mm**.
 Apply the Cartographer `cartographer-jimmyv-mesh-front-travel-v1` migration
 before enabling it on an existing installation.
 
@@ -118,7 +118,7 @@ The mesh minimum becomes `5, 30` for legacy, `5, 6` for final/no-3DO, or
 `5, 11` for final/3DO. Each mount uses the same model-specific maximum
 with either front travel setting. Reapplying the same enabled preset keeps the confirmation;
 answer **n** to disable it and restore that preset's original mesh minimum.
-Jamin and Custom do not offer the extension and remove any prior opt-in.
+Stranula and Custom do not offer the extension and remove any prior opt-in.
 
 The guard temporarily permits nozzle Y down to -6 only inside the actual
 Cartographer **scan** mesh handler. This covers manual `BED_MESH_CALIBRATE`,

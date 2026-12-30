@@ -1,6 +1,5 @@
 #!/bin/sh
-# Safe, resumable replacement for upstream no-carto.sh.
-# Installs the same stock-probe feature set without Cartographer.
+# Resumable setup for the stock PR Touch probe.
 
 _INSTALL_NO_CARTO_ORDER='entware|is_entware|features/entware/install.sh
 better-root|is_better_root|bootstrap/better-root/install.sh
@@ -18,9 +17,8 @@ menu_install_no_carto() {
     clear
     ui_heading 'INSTALL STOCK PROBE / NO-CARTOGRAPHER SETUP'
     printf '\n'
-    printf 'Safe, resumable replacement for Jacob10383%s no-carto.sh.\n' "'"
-    printf 'Installs the same stock PR Touch feature set while skipping components\n'
-    printf 'that are already installed. It does NOT install or remove Cartographer.\n\n'
+    printf 'Installs missing components for the stock PR Touch probe.\n'
+    printf 'This setup does not install or remove Cartographer.\n\n'
 
     if has_cartographer_configuration; then
         printf '%s\n\n' "$(c_yellow 'An existing Cartographer configuration was found.')"
@@ -86,7 +84,7 @@ menu_install_no_carto() {
         if HOME="$pwd_home" K2_SKIP_BETTER_ROOT_LOGOUT=1 K2_DEFER_FIRMWARE_RESTART=1 sh "$script"; then
             installed=$((installed+1))
             case "$name" in
-                better-init|fluidd|screws_tilt_adjust|abort_homing|save-config-restart|virtual-sdcard-guard|macros)
+                moonraker|better-init|fluidd|screws_tilt_adjust|abort_homing|save-config-restart|virtual-sdcard-guard|macros)
                     printf '%s\n' "$name" >> "$migration_installed_file"
                     ;;
             esac

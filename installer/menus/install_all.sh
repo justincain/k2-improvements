@@ -1,9 +1,6 @@
 #!/bin/sh
-# "Install all (recommended)" flow - installs every missing feature + extra
-# + KAMP, in dependency order. Cartographer firmware flash is intentionally
-# excluded because it requires explicit physical interaction.
-
-# Essentials only - what's needed to have a working K2 Plus + Cartographer.
+# Guided Cartographer setup. Firmware flashing requires physical interaction
+# and is handled separately.
 # QoL features (KAMP, surface-wrapper), security
 # features (secure-auth - can lock you out if installed without keys), and
 # hardware-specific features such as r3men-bed are excluded here.
@@ -11,9 +8,8 @@
 # Obico is not exposed in the installer menus in this fork because the inherited
 # external installer did not complete cleanly.
 # The legacy files remain under features/obico for manual testing.
-# Order matches upstream gimme-the-jamin.sh: moonraker installs BEFORE
-# cartographer/fluidd/macros so those features can register their
-# update_manager entries with moonraker. prtouch-cleanup runs after
+# Install Moonraker before Cartographer, Fluidd and macros so those
+# features can register their update_manager entries. prtouch-cleanup runs after
 # cartographer (the orphan SAVE_CONFIG block only appears once cartographer's
 # alter_config.py has run).
 _INSTALL_ALL_ORDER='entware|is_entware|features/entware/install.sh
@@ -104,7 +100,7 @@ menu_install_all() {
         if HOME="$pwd_home" K2_SKIP_BETTER_ROOT_LOGOUT=1 K2_DEFER_FIRMWARE_RESTART=1 sh "$script"; then
             installed=$((installed+1))
             case "$name" in
-                better-init|fluidd|screws_tilt_adjust|cartographer|abort_homing|save-config-restart|macros)
+                moonraker|better-init|fluidd|screws_tilt_adjust|cartographer|abort_homing|save-config-restart|macros)
                     printf '%s\n' "$name" >> "$migration_installed_file"
                     ;;
             esac
