@@ -44,6 +44,7 @@ On a K2 Plus, use the Fluidd console to run:
 ```gcode
 G28
 Z_TILT_ADJUST
+_K2_REQUIRE_TILT_SUCCESS
 G28 Z
 BED_MESH_CALIBRATE PROFILE=default
 SAVE_CONFIG

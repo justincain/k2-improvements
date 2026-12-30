@@ -4,6 +4,7 @@
 
 migration_catalog() {
     cat <<'EOF'
+plus-require-tilt-success-v1|macros|is_macros|Stop K2 Plus startup and mesh creation when bed tilt fails or cannot be verified
 cartographer-last-known-status-v1|cartographer|is_cartographer|Reload the probe reader to retain hardware and firmware identification during prints
 cartographer-firmware-variant-v1|cartographer|is_cartographer|Reload the Cartographer reader to identify 6.3.0 Full and Lite builds
 cartographer-chip-id-v1|cartographer|is_cartographer|Install the Cartographer accelerometer ID reader and enable it for firmware selection

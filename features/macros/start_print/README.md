@@ -117,6 +117,16 @@ reference after nozzle cleaning: Touch Home or another Scan `G28 Z`. The Scan
 choice requires a calibrated Scan model and may need its own first-layer Z
 offset tuning. Existing `overrides.cfg` selections survive macro updates.
 
+## K2 Plus tilt failure
+
+After each tilt adjustment, a separate macro checks the current result. On
+Creality 1.1.8.0, a growing probe range can return warning key349 and end
+retries without raising a command error. If the result is unsuccessful or
+missing, the printer shuts down before cleaning, further homing or printing.
+Inspect the bed, both Z drives and the probe before restarting. This applies
+to both Plus probe paths and standalone mesh creation. The single-Z K2 Pro
+does not run this check. The installer tracks it as `plus-require-tilt-success-v1`.
+
 ## Native PR Touch final Z reference
 
 On no-Cartographer printers, `START_PRINT` waits for the nozzle to reach 140 C
