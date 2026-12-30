@@ -67,12 +67,13 @@ actually installed on the printer.
 - Stock PR Touch/no-Cartographer installations only.
 - A missing plate-and-temperature profile is created by the existing
   `MESH_IF_NEEDED` workflow.
-- A matching saved profile is reused.
+- A matching saved profile is reused unless the K2 Plus has just probed a
+  fresh mesh for this print. See the [LCD calibration handoff](../../../features/macros/start_print/README.md#native-pr-touch-final-z-reference).
 - The existing bed temperature, chamber temperature, heat soak, nozzle clean,
   and mesh calibration sequence is unchanged.
 - Cartographer continues creating its adaptive mesh and is not affected.
 
-When a profile is created for the first time, finish or cancel the print
+When `MESH_IF_NEEDED` creates a profile, finish or cancel the print
 safely and then use **Save Config & Restart** to persist it in `printer.cfg`.
 Wait for the protected firmware restart to complete before the next `G28`.
 

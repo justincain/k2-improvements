@@ -11,6 +11,7 @@ test -d ~/printer_data/config/custom || mkdir -p ~/printer_data/config/custom
 python3 ${SCRIPT_DIR}/../../../scripts/ensure_included.py \
     ~/printer_data/config/printer.cfg custom/main.cfg
 # add the start_print.cfg
+ln -sf "$SCRIPT_DIR/k2_lcd_mesh.py" "${KLIPPER_DIR:-/usr/share/klipper}/klippy/extras/k2_lcd_mesh.py"
 ln -sf ${SCRIPT_DIR}/start_print.cfg \
     ~/printer_data/config/custom/start_print.cfg
 python3 ${SCRIPT_DIR}/../../../scripts/ensure_included.py \
