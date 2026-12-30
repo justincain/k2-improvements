@@ -5,8 +5,11 @@ import pathlib
 import re
 import shlex
 import unittest
+from unittest.mock import Mock
 
 import jinja2
+
+from k2_lcd_mesh import LCDMesh
 
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -70,6 +73,122 @@ def expand_mesh(commands, ctx):
         else:
             result.append(command)
     return result
+
+
+class LCDMeshTests(unittest.TestCase):
+    def setUp(self):
+        self.ctx = context()
+        self.ctx["params"].update(SURFACE="textured_pei", CHAMBER_TEMP="35")
+        self.status = self.ctx["printer"]
+        self.status["gcode_macro START_PRINT"] = {"prepare": 1}
+        self.status["configfile"]["save_config_pending"] = False
+        self.profile = "textured_pei_70.0c_35.0c"
+        self.profiles = self.status["bed_mesh"]["profiles"]
+        self.profiles.update({"default": {"points": [[0.1]]},
+                              self.profile: {"points": [[-0.1]]}})
+        self.stock_temp = Mock()
+        self.stock_clear = Mock()
+        self.commands = {"PRINT_TEMP_SET": self.stock_temp,
+                         "PRINT_PREPARE_CLEAR": self.stock_clear}
+        gcode = Mock()
+        gcode.register_command.side_effect = self.register
+        self.objects = {"gcode": gcode, "prtouch_v3": object(), "bed_mesh": Mock(),
+                        "gcode_macro _PLATE_AWARE_MESH": object()}
+        self.objects["bed_mesh"].get_status.return_value = self.status["bed_mesh"]
+        config = Mock()
+        config.get_printer.return_value.lookup_object.side_effect = self.objects.get
+        self.helper = LCDMesh(config)
+
+    def register(self, name, handler):
+        if handler is None:
+            return self.commands.pop(name, None)
+        self.assertNotIn(name, self.commands)
+        self.commands[name] = handler
+
+    def prepare(self, bed=70):
+        self.helper._ready()
+        wait = Mock()
+        wait.get_int.return_value = 1
+        wait.get_float.return_value = bed
+        self.commands["PRINT_TEMP_SET"](wait)
+        self.stock_temp.assert_called_once_with(wait)
+
+    def start(self):
+        self.status["k2_lcd_mesh"] = self.helper.get_status(0)
+        commands = render(macro_body(HERE / "start_print.cfg", "START_PRINT"), self.ctx)
+        if "K2_LCD_MESH_CLEAR" in commands:
+            self.commands["K2_LCD_MESH_CLEAR"](None)
+        return expand_mesh(commands, self.ctx)
+
+    def test_fresh_default_replaces_only_selected_profile_after_final_home(self):
+        for existing in (True, False):
+            with self.subTest(existing=existing):
+                self.setUp()
+                if not existing:
+                    del self.profiles[self.profile]
+                self.prepare()
+                # A successful re-probe can return precisely the same points.
+                self.profiles["default"] = {"points": [[0.1]]}
+                commands = self.start()
+                home = max(i for i, cmd in enumerate(commands) if cmd == "G28 Z")
+                self.assertEqual(commands[home+1], "BED_MESH_CLEAR")
+                self.assertLess(home, commands.index("BED_MESH_PROFILE LOAD=default"))
+                save = commands.index("_K2_SAVE_LCD_MESH PROFILE=" + self.profile)
+                self.assertLess(commands.index("BED_MESH_PROFILE LOAD=default"), save)
+                self.assertLess(save, commands.index("BED_MESH_PROFILE LOAD=" + self.profile))
+                self.assertFalse(any(cmd.startswith(("BED_MESH_CALIBRATE", "M221",
+                                                      "SET_PRESSURE_ADVANCE")) for cmd in commands))
+                self.assertNotIn("_K2_SAVE_LCD_MESH PROFILE=" + self.profile, self.start())
+
+    def test_save_requires_loaded_default_and_persists_without_restart(self):
+        body = macro_body(HERE / "start_print.cfg", "_K2_SAVE_LCD_MESH")
+        self.ctx["params"]["PROFILE"] = self.profile
+        self.status["bed_mesh"]["profile_name"] = ""
+        with self.assertRaisesRegex(AssertionError, "Could not load"):
+            render(body, self.ctx)
+        self.status["bed_mesh"]["profile_name"] = "default"
+        self.assertEqual(render(body, self.ctx), [
+            "BED_MESH_PROFILE SAVE=" + self.profile, "CXSAVE_CONFIG"])
+
+    def test_no_promotion_for_unchecked_cancelled_or_unrelated_preparation(self):
+        for case in ("unchecked", "cancel", "temperature", "pending", "standalone",
+                     "no_surface", "unprepared", "missing_default"):
+            with self.subTest(case=case):
+                self.setUp()
+                if case != "standalone":
+                    self.prepare(bed=60 if case == "temperature" else 70)
+                if case != "unchecked":
+                    self.profiles["default"] = {"points": [[0.2]]}
+                if case == "cancel":
+                    self.commands["PRINT_PREPARE_CLEAR"](None)
+                    self.stock_clear.assert_called_once_with(None)
+                elif case == "pending":
+                    self.status["configfile"]["save_config_pending"] = True
+                elif case == "unprepared":
+                    self.status["gcode_macro START_PRINT"]["prepare"] = 0
+                elif case == "no_surface":
+                    self.ctx["params"].pop("SURFACE")
+                elif case == "missing_default":
+                    del self.profiles["default"]
+                commands = self.start()
+                self.assertFalse(any(cmd.startswith("_K2_SAVE_LCD_MESH") for cmd in commands))
+                if case != "no_surface":
+                    self.assertIn("BED_MESH_PROFILE LOAD=" + self.profile, commands)
+
+    def test_other_probes_and_missing_stock_commands_retain_original_handlers(self):
+        for disabled in ("cartographer", "gcode_macro _K2_PRO_STOCK_START_PRINT",
+                         "no_plate", "missing_command"):
+            with self.subTest(disabled=disabled):
+                self.setUp()
+                if disabled == "no_plate":
+                    del self.objects["gcode_macro _PLATE_AWARE_MESH"]
+                elif disabled == "missing_command":
+                    del self.commands["PRINT_PREPARE_CLEAR"]
+                else:
+                    self.objects[disabled] = object()
+                self.helper._ready()
+                self.assertIs(self.commands["PRINT_TEMP_SET"], self.stock_temp)
+                self.assertIsNone(self.helper.get_status(0)["fresh_bed"])
 
 
 class NativeZReferenceTests(unittest.TestCase):

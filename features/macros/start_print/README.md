@@ -138,6 +138,21 @@ Saved meshes and material offsets are retained. Validate a newly created mesh
 and a repeat print using that saved mesh before changing material offsets.
 The installer tracks this update as `prtouch-final-z-after-tilt-v1`.
 
+On K2 Plus firmware 1.1.8.0 with stock PR Touch and the plate-aware extra,
+LCD **Print Calibration** can probe a new `default` before the file starts.
+Both checked and unchecked jobs send `PRINT_PREPARED`. The macro bundle
+detects a replacement of `default` after the blocking `PRINT_TEMP_SET` wait.
+After final Z homing, it loads that mesh and saves a copy under the slicer's
+surface and temperature name using the non-restarting `CXSAVE_CONFIG`.
+For example, a 70°C bed and 35°C chamber target with `SURFACE=textured_pei`
+update `textured_pei_70.0c_35.0c`. The chamber value is the slicer target.
+Confirm the selected plate matches the installed sheet before printing.
+
+An unchecked print, a different bed target, an absent surface or pending
+configuration edits retain the usual saved-mesh selection. The firmware
+controls PA and flow calibration independently of this handoff. The installer
+tracks the macro update as `lcd-plate-mesh-start-v1`.
+
 Local template-rendering regressions use Jinja2 (also a Klipper dependency):
 
 ```sh
