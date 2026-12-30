@@ -2,7 +2,8 @@
 
 For a first installation, [back up the printer](#before-installation),
 [run the bootstrap for your model](#bootstrap), then [choose your probe setup](#choose-the-setup-path).
-Before printing, follow the instructions for [stock PR Touch](#stock-pr-touch-first-print-preparation)
+Before printing, [update your slicer's machine start G-code](#update-your-slicers-machine-start-g-code),
+then follow the instructions for [stock PR Touch](#stock-pr-touch-first-print-preparation)
 or [Cartographer calibration](#cartographer-mount-offsets-and-calibration).
 
 Already running K2 Improvements? Go directly to [optional extras](#optional-extras),
@@ -61,6 +62,23 @@ operations are destructive.
 For the most predictable installation, start with freshly installed firmware
 or a factory-reset stock printer.
 
+#### Multiple CFS units
+
+> [!WARNING]
+> A Creality factory reset can change CFS unit numbers even if the cables
+> stay in place. For example, selecting **1A** after a reset may feed from
+> the unit previously numbered **2**.
+>
+> Before resetting, record each physical unit's number and the spools in
+> its slots. After setup, compare the touchscreen's slot assignments with
+> the physical spools. Check the slicer's mapping before your first print.
+
+If you want a particular unit to be CFS 1, you can try completing initial
+setup with only that unit connected. Power off the printer before disconnecting
+or reconnecting CFS cables. Verify the numbers again with all units connected.
+
+#### Reset over SSH
+
 Creality's standard reset can be triggered over SSH:
 
 ```sh
@@ -79,10 +97,9 @@ existing K2 Improvements or other third-party installation, use the menu's
 **Maintenance and recovery → Factory reset and cleanup tools** instead. Its
 `factory-reset-improved` workflow removes the leftover third-party and user
 UDISK directories identified by its dry run and then invokes the standard
-`wipe.sock` reset. It deliberately leaves the live stock-owned
-`/mnt/UDISK/creality` tree to `wipe.sock`; Creality services continuously write
-under `creality/userdata/log`, so trying to pre-delete that tree races the
-active log writers.
+`wipe.sock` reset. It clears the Creality data tree except for the lifetime
+print counter. See [Factory reset and cleanup](#factory-reset-and-cleanup)
+for backup instructions.
 
 ### Complete the stock setup
 
@@ -150,7 +167,9 @@ Skip this section when keeping stock PR Touch.
 Complete the stock Creality setup first. Then:
 
 1. Power off the printer.
-2. Install the correct Cartographer mount and any required spacers.
+2. Install the correct Cartographer mount. The default
+   [Stranula mount](https://www.printables.com/model/1198696-k2-plus-cartographer-mount-shroud-and-spacers) uses Y-homing spacers.
+   JimmyV mounts use no spacers.
 3. Install the wiring and USB connection.
 4. Confirm whether the probe is Cartographer V3 or V4.
 5. Power on, run bootstrap, and open the installer.
@@ -241,6 +260,46 @@ omits those components.
 Optional quality-of-life and hardware-specific features are deliberately
 excluded from the guided core installation paths.
 
+## Update your slicer's machine start G-code
+
+> [!IMPORTANT]
+> Whether you use **stock PR Touch** or **Cartographer**, update each printer
+> preset you use in **OrcaSlicer or Creality Print**, even without KAMP.
+> The printer installer can't edit the presets on your computer.
+
+The `START_PRINT` macro uses the chamber target for print preparation and the
+filament type to select the material's Z offset. A separate `M191` command
+doesn't pass the chamber target to `START_PRINT`.
+
+1. Open the printer preset for your model and nozzle. Save a user copy so
+   you can keep the original preset. Open **Machine G-code → Machine start G-code**.
+2. Choose **one** of the following options.
+   - **Standard purge and default plate settings** — Replace only the existing
+     `START_PRINT` line with the line below. Keep the quotes around the material
+     value and leave the tool selection and purge commands in place.
+
+     ```gcode
+     START_PRINT EXTRUDER_TEMP=[nozzle_temperature_initial_layer] BED_TEMP=[bed_temperature_initial_layer_single] CHAMBER_TEMP=[overall_chamber_temperature] MATERIAL="{filament_type[initial_tool]}"
+     ```
+
+   - **KAMP adaptive purge or automatic plate selection** — Replace the entire
+     **Machine start G-code** block with the template matching your slicer and
+     installed options. Choose [K2 Plus](./installer/extras/kamp-adaptive-purge/slicer-templates/README.md#k2-plus),
+     [K2 Pro with OrcaSlicer](./installer/extras/kamp-adaptive-purge/slicer-templates/README.md#k2-pro-orcaslicer)
+     or [K2 Pro with Creality Print](./installer/extras/kamp-adaptive-purge/slicer-templates/README.md#k2-pro-creality-print).
+3. Save the preset, select it in your project and **reslice**. Existing 3MF
+   projects can retain older settings. Previously exported G-code won't change.
+4. Open the exported `.gcode` file and find the `START_PRINT` command near the
+   beginning. Check that it includes all four values. This example shows
+   the output for PLA with a 35 °C chamber target.
+
+   ```gcode
+   START_PRINT EXTRUDER_TEMP=220 BED_TEMP=50 CHAMBER_TEMP=35 MATERIAL="PLA"
+   ```
+
+Continue with [stock PR Touch](#stock-pr-touch-first-print-preparation)
+or [Cartographer calibration](#cartographer-mount-offsets-and-calibration).
+
 ## Stock PR Touch first-print preparation
 
 Before the first print, create and save a bed mesh named `default` using the
@@ -278,7 +337,7 @@ The normal flasher:
 
 - Detects the connected V3 or V4 hardware
 - Enters Katapult automatically when possible
-- Offers only bundled, tested firmware
+- Offers checksum-verified firmware for the detected MCU family
 - Writes and verifies the selected image
 
 | Hardware | Full recommendation | Lite fallback |
@@ -286,8 +345,10 @@ The normal flasher:
 | Cartographer V3 / STM32F042 | `6.1.0 Full` | `6.1.0 Lite` |
 | Cartographer V4 / STM32G431 | `6.2.0 Full` | `6.2.0 Lite` |
 
+On a confirmed V4.2, options **6 (6.3.0 Full)** and **7 (6.3.0 Lite)** add support for the onboard LIS2DW accelerometer. The installer enables these choices only after a fresh LIS2DW ID of 0x44. During a print the status panel uses the last successful board and firmware readings from the current connection. Leave the default at 6.2.0 Full if you use the K2's existing accelerometer. Selecting firmware does not change the input-shaper configuration.
+
 Full is recommended for both printer models. Lite is a conservative fallback for
-timing problems. V4 6.2.0 is offered only when the installed plugin source
+timing problems. V4 6.2.0 and 6.3.0 are offered only when the installed plugin source
 matches the audited sensor-frequency implementation; refresh Cartographer from
 the update menu if the firmware choice is unavailable. The older 5.1.0 and
 6.0.0 images remain legacy rollback choices.
@@ -307,6 +368,8 @@ DFU recovery:
 
 - Requires physically placing the probe into DFU mode using its pads
 - Requires confirming V3 or V4 before writing
+- Offers combined V3 6.1.0 Full and Lite recovery images, with 5.1.0 available for rollback
+- Offers combined V4 6.2.0 Full and Lite recovery images, with 6.0.0 retained for legacy recovery
 - Uses checksum-verified combined images bundled in the repository
 - Writes Katapult and Cartographer firmware at `0x08000000`
 - Does not require internet access during recovery
@@ -324,10 +387,10 @@ also fails. Read the complete
 
 The installer offers a mount picker after the automated Cartographer steps:
 
-- **Jamin:** tested on printer hardware
+- **Stranula (default)** uses Y-homing spacers and has been tested on the Plus and Pro
 - **JimmyV legacy:** untested; retains the documented 36 mm back-mount profile
-- **JimmyV final without 3DO camera:** untested; uses the published 12 mm profile
-- **JimmyV final with 3DO camera:** untested; uses the published 17 mm profile
+- **JimmyV final without 3DO camera:** uses the published 12 mm profile
+- **JimmyV final with 3DO camera:** uses the published 17 mm profile
 - **Custom:** uses offsets entered by the user
 
 Managed values are written to `overrides.cfg`, where they take precedence
@@ -348,7 +411,7 @@ and recovery**.
 
 | Extra | Purpose |
 |---|---|
-| [Cartographer offset setup](./installer/extras/cartographer-offset-setup/README.md) | Select Jamin, JimmyV legacy/final, or custom offsets; requires Cartographer. |
+| [Cartographer offset setup](./installer/extras/cartographer-offset-setup/README.md) | Choose Stranula, JimmyV legacy/final, or custom offsets for Cartographer. |
 | Cartographer plate workflow ([macros](./installer/extras/cartographer-macros/README.md), [automatic selection](./installer/extras/surface-selection-wrapper/README.md)) | Reveals the four named plate selectors and installs slicer-driven surface selection; the default selector and shared actions are installed with Cartographer. |
 | [Global Carto Touch Z Offsets](./installer/extras/global-touch-offsets/README.md) | Adds a live editor for saved Cartographer Touch-model `z_offset` values; requires the combined Rcpilot33 Fluidd build. |
 | [Remove legacy Axis Twist](./installer/extras/axis-twist-removal/README.md) | Manual Extras action shown only when ATC is detected; never included in Apply all updates. Backs up ATC files/calibration, restores the firmware-matched stock probe, preserves Cartographer XY offsets, and performs the protected restart. The option disappears after removal. Re-mesh and recheck Z offsets afterward. |
@@ -356,6 +419,7 @@ and recovery**.
 | [Plate-aware saved meshes](./installer/extras/plate-aware-mesh/README.md) | Separates stock PR Touch meshes by slicer plate choice, bed temperature, and chamber temperature. |
 | [R3MEN bed profile](./features/r3men-bed/README.md) | Adds the R3MEN graphite-bed thermistor profile. |
 | [Stock nozzle camera stream](./installer/extras/nozzle-camera/README.md) | Streams the factory K2 Plus nozzle/AI camera in Fluidd with a 10-minute automatic shutoff. |
+| [3DO nozzle camera controls](./installer/extras/3do-camera/README.md) | Adds the USB V2.5 camera to Fluidd, with manual or print-controlled video and buttons for LEDs, focus, zoom and image settings. |
 | [Secure Auth](./features/secure-auth/README.md) | Disables SSH password login only after detecting a valid-looking public key. |
 | [PR Touch cleanup](./installer/extras/prtouch-cleanup/README.md) | Removes an orphan `[prtouch_v3]` `SAVE_CONFIG` header. |
 
@@ -376,6 +440,13 @@ entries because installations made by older releases have no completion
 history. Recommendations for optional extras that are not installed are
 filtered out. A successfully verified repair is recorded and will not be
 offered again when the same migration later appears on another branch.
+
+During a protected code reload, Klippy may reconnect automatically. Leave
+the printer idle and wait for the installer. If Moonraker reports that it
+couldn't send the reset because Klippy was disconnected, the installer waits
+for Klippy and the K2 motors, confirms the printer is idle, then tries once
+more. It checks both again after the reset. If recovery fails, the repair
+stays pending. Power-cycle before homing or printing.
 
 The KAMP migration preserves settings edited directly in the older
 `custom/kamp_settings.cfg` by copying values into `custom/overrides.cfg` before
@@ -484,6 +555,11 @@ downloaded bootstrap, capture the SSH output.
 
 ## Factory reset and cleanup
 
+> [!WARNING]
+> If you have [multiple CFS units](#multiple-cfs-units), record their numbers
+> before either reset. Verify them on the touchscreen afterward, even if you
+> left the cables in place.
+
 **Maintenance and recovery → Factory reset and cleanup tools** offers a dry
 run and two separately confirmed destructive reset paths:
 
@@ -493,11 +569,22 @@ run and two separately confirmed destructive reset paths:
    then sends `all` to Creality's `wipe.sock`. Removing `/mnt/UDISK/opt` also
    removes Entware and its installed packages. Review the dry run first. If a
    targeted directory cannot be removed, the confirmed Creality reset still
-   runs and reports that third-party files may remain. Safety-validation
-   failures still stop before the reset request.
+   runs and reports that third-party files may remain. A failed counter
+   backup or verification stops the reset request.
 2. **Creality factory reset only** sends `wipe.sock all` without pre-deleting
    UDISK directories. Third-party files that Creality does not remove may
    remain afterward.
+
+Before either reset, record the touchscreen hours and download
+`/mnt/UDISK/creality/userdata/config/user_data_not_deleted.json` to a computer.
+Keep each printer's file separate and unedited. The stock reset controls
+what survives reboot. Check the touchscreen hours again after setup.
+
+Improved cleanup leaves that file in place and verifies a separate copy at
+`/mnt/UDISK/root/k2-print-hours.XXXXXX/user_data_not_deleted.json` before
+removing anything. The installer prints the unique backup path. If the file
+is absent, cleanup warns and proceeds without a backup. The preview makes
+no changes. Individual print records are cleared during improved cleanup.
 
 Both paths are destructive. Configuration, custom macros, saved meshes, logs,
 and backups may be removed. On success, `wipe.sock` normally returns `ok` and
@@ -521,22 +608,11 @@ printer because Creality's build contains vendor-specific interfaces.
 See the [XS3002 recovery entry in the FAQ](./FAQ.md) for diagnostic commands,
 the confirmed failure sequence, and the validated recovery.
 
-## Legacy entry points
-
-The K2 Pro uses `menu.sh`. The K2 Plus also accepts these legacy entry points.
-
-```sh
-sh /mnt/UDISK/root/k2-improvements/gimme-the-jamin.sh
-sh /mnt/UDISK/root/k2-improvements/no-carto.sh
-```
-
-The menu paths are recommended because they report status, skip completed
-work, enforce prerequisites, and provide clearer recovery instructions.
-
 ## Additional help
 
 - [FAQ and troubleshooting](./FAQ.md)
 - [Firmware compatibility by printer model](./README.md#validated-firmware)
 - [Bed measurement and aluminium-tape shimming](./bed_leveling)
 - [Cartographer setup and calibration](./features/cartographer/SETUP.md)
-- [Slicer `START_PRINT` setup](./features/macros/start_print/README.md)
+- [Update your slicer's machine start G-code](#update-your-slicers-machine-start-g-code)
+- [Material Z offsets and `START_PRINT`](./features/macros/start_print/README.md#slicer-setup)

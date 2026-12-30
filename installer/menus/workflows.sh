@@ -61,7 +61,7 @@ menu_cartographer_tools() {
         clear
         local chw cfw usb offset normal_flash_state dfu_flash_state carto_version
         carto_version="$(_detect_carto_version_string || true)"
-        chw="$(detect_carto_hw "$carto_version")"
+        chw="$(detect_carto_display_hw "$carto_version")"
         cfw="$(detect_carto_fw "$carto_version")"
         usb="$(detect_carto_usb_state)"
         offset="$(detect_carto_offset_label)"
@@ -145,7 +145,7 @@ show_cartographer_setup_checklist() {
      If it reported an error, power-cycle the printer before the next G28.
      With the plate installed and clearance for travel, check CARTOGRAPHER_QUERY
      and home XY (G28 X Y). Calibrate the first Scan model before homing Z.
-     On a K2 Pro with the Jamin mount, verify the loaded reference is 150,150,
+     On a K2 Pro with the Stranula mount, verify the loaded reference is 150,150,
      mesh bounds are 10,5 to 290,280 and Y endstop/minimum are both -0.7.
      Z_TILT_ADJUST applies only to the dual-Z Plus.
 EOF

@@ -30,9 +30,9 @@ Flashing instructions are available [here](./firmware/README.md).
 1. Install Cartographer through **Install or change setup -> Cartographer
    setup**, or use **Convert stock setup to Cartographer** when the supported
    stock-probe path is already installed.
-2. Select the mount profile matching the physical mount. Jamin has been
-   used for successful prints on both the Plus and the Pro. The JimmyV presets
-   use the documented mount offsets and still need physical validation.
+2. Select the mount profile matching the physical mount. The default
+   Stranula mount has been used for successful prints on both the Plus and Pro.
+   The JimmyV presets use the documented mount offsets and still need physical validation.
 3. Confirm the installer's protected Klippy-code reload, firmware-reset
    recovery, and K2 initialization wait completed successfully. If it did not,
    fully power-cycle the printer before the next `G28`.
@@ -45,14 +45,17 @@ Flashing instructions are available [here](./firmware/README.md).
    Complete Touch calibration and run `SAVE_CONFIG`.
 6. Wait for the protected `SAVE_CONFIG` firmware restart to finish. Power-cycle
    before homing only if the restart reports an error.
-7. Tune final Z with an actual first-layer print. Touch calibration establishes
+7. [Update your slicer's machine start G-code](../../INSTALL.md#update-your-slicers-machine-start-g-code)
+   and reslice the test print so `START_PRINT` receives the chamber temperature
+   and filament type.
+8. Tune final Z with an actual first-layer print. Touch calibration establishes
    the model threshold and speed; it does not replace print-level Z tuning.
-8. The default selector and shared calibration actions are installed with
+9. The default selector and shared calibration actions are installed with
    Cartographer. Optionally enable **Cartographer plate workflow** to reveal
    selectors for separate `textured_pei`, `epoxy`, `high_temp`, and `custom`
    model pairs and add automatic slicer selection.
 
-### First setup on a K2 Pro with the Jamin mount
+### First setup on a K2 Pro with the Stranula mount
 
 1. After conversion and the protected restart, inspect the **loaded**
    configuration. For the 5.8 mm spacers, Y endstop and minimum should both
@@ -66,9 +69,14 @@ Flashing instructions are available [here](./firmware/README.md).
    verify the adaptive mesh, selected final Z mode and return from the rear
    purge area to Y300.
 
-## Print Mount and spacers for K2
+## Print the Cartographer mount for K2
 
-The mount and spacers required for the cartographer installation have been provided by stranula, [here](https://www.printables.com/model/1198696-k2-plus-cartographer-mount-shroud-and-spacers). We recommend printing these at a minimum in PETG, but ABS, ASA or any other high glass transition temp filament is preferred.
+Stranula designed the default Cartographer mount and hosts the
+[mount, shroud and spacers](https://www.printables.com/model/1198696-k2-plus-cartographer-mount-shroud-and-spacers) on Printables.
+Use the 5.8 mm Y-homing spacers with the Stranula mount. JimmyV mounts use no
+Y-homing spacers.
+
+We recommend printing these at a minimum in PETG, but ABS, ASA or any other high glass transition temp filament is preferred.
 
 The files are provided in the desired printing orientation, use a setting that you are comfortable with for functional parts with reasonable tolerances
 

@@ -20,7 +20,7 @@ calibration, and maintenance workflows for both printers.
 | What do you want to do? | Guide |
 |---|---|
 | Install K2 Improvements | [Prepare the printer](./INSTALL.md#before-installation), then [run the installer for your model](./INSTALL.md#bootstrap) |
-| Set up for a first print | [Stock PR Touch](./INSTALL.md#stock-pr-touch-first-print-preparation) or [Cartographer setup and calibration](./features/cartographer/SETUP.md) |
+| Set up for a first print | [Update your slicer's machine start G-code](./INSTALL.md#update-your-slicers-machine-start-g-code), then follow [stock PR Touch](./INSTALL.md#stock-pr-touch-first-print-preparation) or [Cartographer setup and calibration](./features/cartographer/SETUP.md). |
 | Configure OrcaSlicer or Creality Print | [Machine start, filament changes, and Fluidd layer reporting](./installer/extras/kamp-adaptive-purge/slicer-templates/README.md) |
 | Add a feature | [Optional features and their guides](#optional-features) |
 | Update an existing printer | [Update the installer](./INSTALL.md#updating) or [back up and restore settings around a firmware OTA](./INSTALL.md#recover-after-a-firmware-ota) |
@@ -68,6 +68,12 @@ For the most predictable installation, start with freshly installed firmware
 or a factory-reset stock printer. Back up the printer configuration, custom
 macros, saved meshes, calibration data, and anything else you want to keep
 before resetting it.
+
+> [!WARNING]
+> **Multiple CFS units** — A factory reset can swap unit numbers even if the
+> cables stay in place. Record which physical unit is CFS 1, CFS 2 and so on
+> before resetting. After setup, verify the [CFS assignments](./INSTALL.md#multiple-cfs-units)
+> on the touchscreen before sending your first print.
 
 Creality's standard factory reset can be requested from an existing root SSH
 session with this command:
@@ -143,6 +149,11 @@ update-tracker state.
 
 ## Before the first print
 
+> [!IMPORTANT]
+> **Both probe setups** — [Update your slicer's machine start G-code](./INSTALL.md#update-your-slicers-machine-start-g-code)
+> and reslice so `START_PRINT` receives the chamber temperature and filament
+> type. This step applies with or without KAMP.
+
 ### Stock PR Touch
 
 Create and save a `default` bed mesh using the same `[bed_mesh] probe_count`
@@ -158,11 +169,11 @@ For the single-Z K2 Pro, use the stock-probe Pro sequence in the
 
 ### Cartographer
 
-Confirm that the selected mount profile matches the physical mount and required
-spacers. The Jamin profile is printer-tested. The JimmyV legacy and final
-profiles are **untested** and use JimmyV's published offsets. Final profiles
-are provided for mounts without and with the 3DO nozzle camera. Custom offsets
-are supported.
+Select the profile that matches the physical mount. The default Stranula
+mount uses Y-homing spacers and has been tested on both the Plus and Pro.
+JimmyV mounts use no spacers. The final JimmyV profiles use a 12 mm Y offset
+without the 3DO nozzle camera and 17 mm with it.
+The legacy JimmyV profile is **untested**. Custom offsets are supported.
 
 The Cartographer installer changes the untouched stock `19,19` probe count to
 `50,50` and sets bed-mesh speed to `150` in `custom/overrides.cfg`. Full
@@ -242,7 +253,8 @@ replacement hardware is fitted. Run any required calibration after activation.
 Additional acknowledgements:
 
 - [@Guilouz](https://github.com/Guilouz)
-- [@stranula](https://github.com/stranula)
+- [Stranula](https://github.com/stranula) designed the default Cartographer
+  mount and hosts the [mount, shroud and spacers](https://www.printables.com/model/1198696-k2-plus-cartographer-mount-shroud-and-spacers) on Printables.
 - [@juliosueiras](https://github.com/juliosueiras)
 - [Moonraker](https://github.com/Arksine/moonraker)
 - [Klipper](https://github.com/Klipper3d/klipper)
